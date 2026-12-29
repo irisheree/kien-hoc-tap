@@ -200,8 +200,8 @@
       var v = gr[k];
       if (k[0] === 'd' && isYMD(k.slice(1)) && v) {
         addEntry(byDay, k.slice(1), 'Ngữ pháp Coursera (' + v + ')');
-      } else if (/^g\d+m\d+$/.test(k) && v) {
-        if (gr.proj || !/^g[48]m/.test(k)) doneGrammar++;
+      } else if (/^m\d+_\d+$/.test(k) && v) {
+        if (gr.proj || !/^m[48]_/.test(k)) doneGrammar++;
         if (isYMD(v)) addEntry(byDay, v, 'Xong mô-đun ngữ pháp ' + k);
       }
     });
@@ -213,7 +213,8 @@
       var o = log[k];
       if (!isYMD(ymd) || !o) return;
       if (o.num) addEntry(byDay, ymd, 'Đếm số (' + o.num + ' lượt)');
-      if (o.sp || o.talk) addEntry(byDay, ymd, 'Luyện nói' + (o.talk ? ' (' + o.talk + ' đề)' : ''));
+      var spDone = (o.sp !== undefined) ? !!o.sp : ((o.talk || 0) >= 15);
+      if (spDone) addEntry(byDay, ymd, 'Luyện nói' + (o.talk ? ' (' + o.talk + ' giây)' : ''));
     });
 
     var nums = docs.numbers || {};
