@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiến Học Tập · Trung · Anh · Pháp</title>
+<meta name="description" content="Cổng học tập tổng hợp Kiến Học Tập — theo dõi tiến độ từng ngày cho Tiếng Trung, Tiếng Anh và Tiếng Pháp.">
+<link rel="icon" href="/kien-hoc-tap/logo-kien.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kien-hoc-tap/style.css?v=2">
+</head>
+<body>
+<script src="/kien-hoc-tap/kht-nav.js?v=2"></script>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/kien-hoc-tap/">
+      <img src="/kien-hoc-tap/logo-kien.png" alt="Kiến Học Tập" width="42" height="42">
+      <div>
+        <h1>Kiến Học Tập</h1>
+        <p>Tiếng Trung · Tiếng Anh · Tiếng Pháp</p>
+      </div>
+    </a>
+    <div class="top-actions">
+      <div class="sync-wrap" id="syncWrap">
+        <button type="button" class="icon-btn" id="syncBtn" title="Đồng bộ tiến độ cả 3 môn">☁️ <span>Đồng bộ</span></button>
+        <div class="sync-pop" id="syncPop"></div>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">☀️</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="cloudBanner"></div>
+  <section id="hero"></section>
+
+  <div class="section-title">
+    <h2>🎯 Tiến độ hôm nay — 3 môn</h2>
+    <span class="sub" id="todaySub">Đọc trực tiếp dữ liệu từ cả 3 trang trên cùng trình duyệt</span>
+  </div>
+  <section class="cards" id="subjectCards"></section>
+
+  <div class="section-title">
+    <h2>📅 Lịch tiến độ từng ngày</h2>
+    <div class="legend">
+      <span><i class="dot zh"></i>Tiếng Trung</span>
+      <span><i class="dot en"></i>Tiếng Anh</span>
+      <span><i class="dot fr"></i>Tiếng Pháp</span>
+    </div>
+  </div>
+  <section class="daily-grid">
+    <div class="panel" id="calendarPanel"></div>
+    <div class="panel" id="dayDetailPanel"></div>
+  </section>
+
+  <div class="section-title">
+    <h2>📊 Nhật ký 14 ngày gần nhất</h2>
+    <span class="sub">Bấm vào một ngày để xem chi tiết</span>
+  </div>
+  <section class="panel table-wrap" id="recentPanel"></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Kiến Học Tập · Hợp nhất <b>Tiếng Trung</b>, <b>Tiếng Anh</b> và <b>Tiếng Pháp</b> · Tự động đọc tiến độ chung trên <code>irisheree.github.io</code> &amp; đồng bộ đám mây qua Google Drive.
+  </div>
+</footer>
+
+<script src="/kien-hoc-tap/cau-hinh.js?v=2"></script>
+<script src="/kien-hoc-tap/hub.js?v=2"></script>
+</body>
+</html>
