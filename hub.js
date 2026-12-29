@@ -553,6 +553,11 @@
   }
 
   function renderAll() {
+    var nowYMD = dateToYMD(new Date());
+    if (nowYMD !== TODAY) {
+      if (state.selectedDay === TODAY) state.selectedDay = nowYMD;
+      TODAY = nowYMD;
+    }
     state.data = collectAll();
     renderHero(state.data);
     renderCards(state.data);
@@ -561,27 +566,31 @@
     renderRecent14(state.data);
   }
 
-  // ---------- Theme ----------
+  // ---------- Theme (dùng chung kht_theme với toàn bộ hệ sinh thái) ----------
   function initTheme() {
-    var saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     var btn = $('themeBtn');
     var paint = function () {
       var dark = document.documentElement.getAttribute('data-theme') === 'dark';
       btn.textContent = dark ? '🌙' : '☀️';
     };
+    if (window.KHT_THEME) {
+      document.documentElement.dataset.theme = window.KHT_THEME.get();
+    } else {
+      var saved = localStorage.getItem('kht_theme') || localStorage.getItem(THEME_KEY) || 'light';
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    }
     paint();
     btn.onclick = function () {
-      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      if (dark) {
-        document.documentElement.removeAttribute('data-theme');
-        localStorage.setItem(THEME_KEY, 'light');
+      if (window.KHT_THEME) {
+        window.KHT_THEME.toggle();
       } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        localStorage.setItem(THEME_KEY, 'dark');
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('kht_theme', next); localStorage.setItem(THEME_KEY, next); } catch (e) {}
       }
       paint();
     };
+    window.addEventListener('kht-theme-change', paint);
   }
 
   // ---------- Unified Cloud Sync (Trung · Anh · Pháp) ----------
@@ -617,7 +626,8 @@
     if (!URL_SHEET) return cb(false, 'Chưa cấu hình Google Apps Script.');
     var localDu = collectLocalSync();
     if (!Object.keys(localDu).length) return cb(false, 'Chưa có dữ liệu học nào trên máy này để lưu.');
-    fetchRemote(function (remote) {
+    fetchRemote(function (remote, err) {
+      if (!remote && err) return cb(false, 'Không kết nối được Drive để gộp dữ liệu — chưa ghi đè.');
       var merged = remote && remote.co && remote.du ? Object.assign({}, remote.du) : {};
       Object.keys(localDu).forEach(function (k) { merged[k] = localDu[k]; });
       fetch(URL_SHEET, {
