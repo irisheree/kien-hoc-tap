@@ -134,10 +134,10 @@
     var progText = activeDays + ' ngày đã học · ' + totalTasksDone + ' đầu việc';
 
     if (snap && snap.totalDays > 0) {
-      pct = Math.min(100, Math.round((snap.doneDays / snap.totalDays) * 100));
-      progText = snap.doneDays + ' / ' + snap.totalDays + ' ngày lộ trình (' + pct + '%)';
-    } else if (activeDays > 0) {
-      pct = Math.min(100, Math.round((activeDays / 180) * 100));
+      pct = typeof snap.pct === 'number' ? snap.pct : Math.min(100, Math.round((snap.doneDays / snap.totalDays) * 100));
+      progText = snap.doneDays + ' / ' + snap.totalDays + ' ngày lộ trình';
+    } else if (lt) {
+      progText = activeDays + ' ngày có hoạt động (mở Tiếng Trung 1 lần để đồng bộ % lộ trình)';
     }
 
     var todayText = todayRec
@@ -160,7 +160,7 @@
       todayText: todayText,
       progText: progText,
       pct: pct,
-      streak: calcStreak(byDay),
+      streak: (snap && typeof snap.streak === 'number') ? snap.streak : calcStreak(byDay),
       lastDate: lastActive(byDay),
       hasData: !!(lt || Object.keys(daNop || {}).length)
     };
@@ -170,6 +170,7 @@
   function parseEnglish() {
     var cache = readJ('kh-cache', {});
     var pend = readJ('kh-pend', {});
+    var snap = readJ('kh-hub', null);
     var docs = {};
     Object.keys(cache || {}).forEach(function (k) { docs[k] = Object.assign({}, cache[k]); });
     Object.keys(pend || {}).forEach(function (k) { docs[k] = Object.assign({}, docs[k] || {}, pend[k]); });
@@ -199,9 +200,9 @@
       var v = gr[k];
       if (k[0] === 'd' && isYMD(k.slice(1)) && v) {
         addEntry(byDay, k.slice(1), 'Ngữ pháp Coursera (' + v + ')');
-      } else if (isYMD(v) && k !== 'start') {
-        doneGrammar++;
-        addEntry(byDay, v, 'Xong mô-đun ngữ pháp ' + k);
+      } else if (/^g\d+m\d+$/.test(k) && v) {
+        if (gr.proj || !/^g[48]m/.test(k)) doneGrammar++;
+        if (isYMD(v)) addEntry(byDay, v, 'Xong mô-đun ngữ pháp ' + k);
       }
     });
 
@@ -221,11 +222,21 @@
       if (o && isYMD(o.on)) addEntry(byDay, o.on, 'Chặng đếm số ' + k.replace(/^s/, ''));
     });
 
-    var totalSteps = totalVideos + totalGrammar;
-    var doneSteps = doneVideos + doneGrammar;
-    var pct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : 0;
+    var totalSteps = (snap && snap.totalSteps > 0) ? snap.totalSteps : (totalVideos + totalGrammar);
+    var doneSteps = (snap && snap.totalSteps > 0) ? snap.doneSteps : (doneVideos + doneGrammar);
+    var dVid = (snap && snap.totalSteps > 0) ? snap.doneVideos : doneVideos;
+    var dGr = (snap && snap.totalSteps > 0) ? snap.doneGrammar : doneGrammar;
+    var pct = (snap && typeof snap.pct === 'number' && snap.totalSteps > 0)
+      ? snap.pct
+      : (totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : 0);
     var todayRec = byDay[TODAY] || null;
     var hasData = Object.keys(docs).length > 0;
+    var todayText = todayRec
+      ? ('Đã hoàn thành ' + todayRec.count + ' mục hôm nay')
+      : (hasData ? 'Chưa đánh dấu mục nào hôm nay' : 'Chưa có dữ liệu học trên máy này');
+    if (snap && snap.todayDate === TODAY && snap.todayTotal > 0) {
+      todayText = 'Hôm nay: ' + snap.todayDone + ' / ' + snap.todayTotal + ' trạm';
+    }
 
     return {
       id: 'en',
@@ -235,12 +246,10 @@
       href: '/kien-hoc-english/#hom-nay',
       homeHref: '/kien-hoc-english/',
       byDay: byDay,
-      doneToday: !!todayRec,
+      doneToday: !!(todayRec || (snap && snap.todayDate === TODAY && snap.todayDone > 0)),
       todayCount: todayRec ? todayRec.count : 0,
-      todayText: todayRec
-        ? ('Đã hoàn thành ' + todayRec.count + ' mục hôm nay')
-        : (hasData ? 'Chưa đánh dấu mục nào hôm nay' : 'Chưa có dữ liệu học trên máy này'),
-      progText: doneSteps + ' / ' + totalSteps + ' bước (' + doneVideos + ' video · ' + doneGrammar + ' ngữ pháp)',
+      todayText: todayText,
+      progText: doneSteps + ' / ' + totalSteps + ' bước (' + dVid + ' video · ' + dGr + ' ngữ pháp)',
       pct: pct,
       streak: calcStreak(byDay),
       lastDate: lastActive(byDay),
@@ -251,13 +260,19 @@
   // ---------- 3. Tiếng Pháp (kien-hoc-french: phap-*) ----------
   function parseFrench() {
     var p = readJ('phap-tien-do', null);
+    var snap = readJ('phap-hub', null);
     var byDay = {};
     var doneSteps = 0;
+    var doneRoadmapDays = 0;
 
     if (p && p.st && typeof p.st === 'object') {
       Object.keys(p.st).forEach(function (k) {
         var ts = p.st[k];
         if (!ts) return;
+        if (/^(a\d+|b\d+)-n\d+$/.test(k)) {
+          doneRoadmapDays++;
+          return;
+        }
         doneSteps++;
         var ymd = msToYMD(ts);
         var parts = k.split('-');
@@ -276,9 +291,11 @@
       });
     }
 
-    var activeDays = Object.keys(byDay).length;
-    var totalDays = 132;
-    var pct = Math.min(100, Math.round((activeDays / totalDays) * 100));
+    var totalDays = (snap && snap.totalDays > 0) ? snap.totalDays : 132;
+    var doneDays = (snap && snap.totalDays > 0) ? snap.doneDays : doneRoadmapDays;
+    var pct = (snap && typeof snap.pct === 'number' && snap.totalDays > 0)
+      ? snap.pct
+      : Math.min(100, Math.round((doneDays / totalDays) * 100));
     var todayRec = byDay[TODAY] || null;
     var hasData = !!(p && (Object.keys(p.st || {}).length || Object.keys(p.days || {}).length));
 
@@ -295,9 +312,9 @@
       todayText: todayRec
         ? ('Đã hoàn thành ' + todayRec.count + ' hoạt động hôm nay')
         : (hasData ? 'Chưa đánh dấu mục nào hôm nay' : 'Chưa có dữ liệu học trên máy này'),
-      progText: activeDays + ' / ' + totalDays + ' ngày học · ' + doneSteps + ' bước bài học',
+      progText: doneDays + ' / ' + totalDays + ' ngày A1 · ' + doneSteps + ' mục đã làm',
       pct: pct,
-      streak: calcStreak(byDay),
+      streak: (snap && typeof snap.streak === 'number') ? snap.streak : calcStreak(byDay),
       lastDate: lastActive(byDay),
       hasData: hasData
     };
