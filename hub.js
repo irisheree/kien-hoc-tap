@@ -3,7 +3,7 @@
   var URL_SHEET = window.KHT_SHEET_URL || '';
   var SYNC_KEY = 'kht_hub_sync';
   var THEME_KEY = 'kht_hub_theme';
-  var SKIP_KEYS = { kht_dong_bo: 1, phap_dong_bo: 1, kh_dong_bo: 1, kht_hub_sync: 1 };
+  var SKIP_KEYS = { kht_dong_bo: 1, phap_dong_bo: 1, kh_dong_bo: 1, kht_hub_sync: 1, kht_unlock_v1: 1 };
   var MAX_VAL = 2e6;
 
   var $ = function (id) { return document.getElementById(id); };

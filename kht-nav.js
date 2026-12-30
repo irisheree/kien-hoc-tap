@@ -1,6 +1,9 @@
-/* Thanh chuyển nhanh & đồng bộ giao diện Sáng/Tối hệ sinh thái Kiến Học Tập — dùng chung cho Trung · Anh · Pháp */
+/* Thanh chuyển nhanh, đồng bộ Sáng/Tối & khóa mật khẩu 1 lần/thiết bị cho hệ sinh thái Kiến Học Tập (Trung · Anh · Pháp) */
 (function () {
   var THEME_KEY = 'kht_theme';
+  var LOCK_KEY = 'kht_unlock_v1';
+  var PASS_HASH = '1ecd6f1a3631fabc6888fd2fc2501e5ebd72e66469a9fd974c0b2215882e18ce';
+
   function getTheme() {
     try {
       var v = localStorage.getItem(THEME_KEY) || localStorage.getItem('kht_hub_theme');
@@ -35,8 +38,111 @@
     toggle: function () { applyTheme(getTheme() === 'dark' ? 'light' : 'dark', true); }
   };
 
+  /* ---------- Khóa mật khẩu 1 lần duy nhất cho mỗi thiết bị ---------- */
+  function isUnlocked() {
+    try { return localStorage.getItem(LOCK_KEY) === PASS_HASH; } catch (e) { return false; }
+  }
+  function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+        return Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    // Fallback thuần JS khi chạy không có HTTPS (ví dụ file://)
+    var K = [1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+    var bytes = unescape(encodeURIComponent(str)), words = [], bitLen = bytes.length * 8;
+    for (var i = 0; i < bytes.length; i++) words[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+    words[bitLen >> 5] |= 0x80 << (24 - bitLen % 32);
+    words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
+    var H = [1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225], W = [];
+    for (var j = 0; j < words.length; j += 16) {
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (var t = 0; t < 64; t++) {
+        if (t < 16) W[t] = words[j + t] | 0;
+        else {
+          var s0 = ((W[t-15]>>>7)|(W[t-15]<<25)) ^ ((W[t-15]>>>18)|(W[t-15]<<14)) ^ (W[t-15]>>>3);
+          var s1 = ((W[t-2]>>>17)|(W[t-2]<<15)) ^ ((W[t-2]>>>19)|(W[t-2]<<13)) ^ (W[t-2]>>>10);
+          W[t] = (W[t-16] + s0 + W[t-7] + s1) | 0;
+        }
+        var S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + K[t] + W[t]) | 0;
+        var S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + temp1) | 0; d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+      }
+      H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0;
+      H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+    }
+    return Promise.resolve(H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join(''));
+  }
+
+  function removeLock() {
+    document.documentElement.classList.remove('kht-locked');
+    var el = document.getElementById('kht-lock');
+    if (el) el.remove();
+  }
+
+  function mountLock() {
+    if (isUnlocked() || document.getElementById('kht-lock')) return;
+    document.documentElement.classList.add('kht-locked');
+    var wrap = document.createElement('div');
+    wrap.id = 'kht-lock';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Nhập mật khẩu Kiến Học Tập');
+    wrap.innerHTML =
+      '<form class="kht-lock-card" id="kht-lock-form" autocomplete="off">' +
+      '<div class="kht-lock-ico" aria-hidden="true">🐜</div>' +
+      '<h2>Kiến Học Tập</h2>' +
+      '<p>Nhập mật khẩu để mở trên thiết bị này.<br>Chỉ cần nhập <b>1 lần duy nhất</b>.</p>' +
+      '<div class="kht-lock-field">' +
+      '<input id="kht-lock-in" type="password" placeholder="Nhập mật khẩu…" autocomplete="current-password" required autofocus>' +
+      '<button type="button" class="kht-lock-eye" id="kht-lock-eye" aria-label="Hiện mật khẩu">👁️</button>' +
+      '</div>' +
+      '<p class="kht-lock-err" id="kht-lock-err" role="alert"></p>' +
+      '<button type="submit" class="kht-lock-go" id="kht-lock-go">Mở khóa</button>' +
+      '</form>';
+    document.body.appendChild(wrap);
+    var inp = document.getElementById('kht-lock-in');
+    var eye = document.getElementById('kht-lock-eye');
+    var err = document.getElementById('kht-lock-err');
+    var form = document.getElementById('kht-lock-form');
+    if (eye && inp) {
+      eye.onclick = function () {
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        eye.textContent = show ? '🙈' : '👁️';
+        eye.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        inp.focus();
+      };
+    }
+    if (form && inp) {
+      form.onsubmit = function (ev) {
+        ev.preventDefault();
+        var val = (inp.value || '').trim();
+        if (!val) return;
+        err.textContent = '';
+        sha256Hex(val).then(function (hex) {
+          if (hex === PASS_HASH) {
+            try { localStorage.setItem(LOCK_KEY, PASS_HASH); } catch (e) {}
+            removeLock();
+          } else {
+            err.textContent = 'Mật khẩu chưa đúng, bạn kiểm tra lại nhé.';
+            inp.select();
+          }
+        });
+      };
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  if (!isUnlocked()) document.documentElement.classList.add('kht-locked');
+
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY || e.key === 'kht_hub_theme') applyTheme(getTheme(), true);
+    if (e.key === LOCK_KEY && isUnlocked()) removeLock();
   });
 
   if (document.getElementById('kht-eco-bar')) return;
@@ -56,6 +162,26 @@
   var style = document.createElement('style');
   style.id = 'kht-eco-style';
   style.textContent =
+    'html.kht-locked{overflow:hidden!important}' +
+    '#kht-lock{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:#fffcf5;color:#241c15;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif}' +
+    ':root[data-theme=dark] #kht-lock{background:#121820;color:#f2f6fa}' +
+    '#kht-lock .kht-lock-card{width:min(380px,100%);background:#fff;border:2px solid #e6d8c1;border-radius:26px;padding:28px 24px;text-align:center;box-shadow:0 16px 40px rgba(11,59,73,.14)}' +
+    ':root[data-theme=dark] #kht-lock .kht-lock-card{background:#1b2430;border-color:#2d3b4d;box-shadow:0 16px 40px rgba(0,0,0,.45)}' +
+    '#kht-lock .kht-lock-ico{font-size:42px;line-height:1;margin-bottom:10px}' +
+    '#kht-lock h2{margin:0 0 8px;font:800 24px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;color:#0b3b49}' +
+    ':root[data-theme=dark] #kht-lock h2{color:#7bd3d2}' +
+    '#kht-lock p{margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#5c5349}' +
+    ':root[data-theme=dark] #kht-lock p{color:#b6c2cf}' +
+    '#kht-lock .kht-lock-field{display:flex;gap:8px;align-items:center}' +
+    '#kht-lock input{flex:1;min-width:0;min-height:48px;padding:10px 14px;border:2px solid #d7cfc2;border-radius:14px;background:#faf7f0;color:inherit;font:600 16px/1.2 inherit;box-sizing:border-box}' +
+    ':root[data-theme=dark] #kht-lock input{background:#121820;border-color:#34455a}' +
+    '#kht-lock input:focus{outline:3px solid #f2b33d;outline-offset:1px;border-color:#0ea5a4}' +
+    '#kht-lock .kht-lock-eye{flex:none;width:48px;height:48px;border:2px solid #d7cfc2;border-radius:14px;background:#faf7f0;font-size:18px;cursor:pointer}' +
+    ':root[data-theme=dark] #kht-lock .kht-lock-eye{background:#121820;border-color:#34455a}' +
+    '#kht-lock .kht-lock-err{min-height:20px;margin:10px 0 8px;font-size:13.5px;font-weight:600;color:#c93c19}' +
+    ':root[data-theme=dark] #kht-lock .kht-lock-err{color:#ff9676}' +
+    '#kht-lock .kht-lock-go{width:100%;min-height:48px;border:0;border-radius:14px;background:#0ea5a4;color:#fff;font:700 16px/1 inherit;cursor:pointer;box-shadow:0 4px 0 #0a7a79}' +
+    '#kht-lock .kht-lock-go:active{transform:translateY(2px);box-shadow:0 2px 0 #0a7a79}' +
     '#kht-eco-bar{background:#0b3b49;color:#e6f4f7;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.12);position:relative;z-index:100}' +
     '#kht-eco-bar .kht-eco-in{max-width:1120px;margin:0 auto;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-x:auto;scrollbar-width:none}' +
     '#kht-eco-bar .kht-eco-in::-webkit-scrollbar{display:none}' +
@@ -86,7 +212,9 @@
     '</div>';
 
   function mount() {
-    if (document.body && !document.getElementById('kht-eco-bar')) {
+    if (!document.body) return;
+    if (!isUnlocked()) mountLock();
+    if (!document.getElementById('kht-eco-bar')) {
       document.body.insertBefore(bar, document.body.firstChild);
       var tb = document.getElementById('kht-eco-theme');
       if (tb) {
