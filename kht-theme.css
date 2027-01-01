@@ -48,9 +48,12 @@
 
 /* Ẩn logo, tiêu đề, nút Sáng/Tối và nút ☁️ trùng lặp bên dưới (đã gom gọn lên thanh #kht-eco-bar trên cùng) */
 #themeBtn,
+#btnTheme,
 html[data-kht-app="hub"] header.top,
 html[data-kht-app="en"] nav h1,
 html[data-kht-app="en"] nav .dong-bo,
+html[data-kht-app="en"] .app-head .brand,
+html[data-kht-app="en"] .app-head .head-acts,
 html[data-kht-app="zh"] header.dau .thuong-hieu,
 html[data-kht-app="zh"] header.dau .dong-bo,
 html[data-kht-app="fr"] body > header {
@@ -58,12 +61,23 @@ html[data-kht-app="fr"] body > header {
 }
 
 /* Căn gọn thanh tab con của Tiếng Trung và Tiếng Anh sau khi ẩn logo/nút trùng */
-html[data-kht-app="zh"] header.dau {
+html[data-kht-app="zh"] header.dau,
+html[data-kht-app="en"] .app-head .w {
   justify-content: center;
   padding-block: 8px;
 }
 html[data-kht-app="en"] nav .w {
   justify-content: center;
+}
+@media (max-width: 760px) {
+  html[data-kht-app="en"] .app-head {
+    display: block;
+    border-bottom: 0;
+    padding: 0;
+  }
+  html[data-kht-app="en"] .app-head .w {
+    padding: 0;
+  }
 }
 
 /* ---------- 1. Tiếng Anh (kien-hoc-english) → chung nền Đại dương Sáng / Tối ---------- */
