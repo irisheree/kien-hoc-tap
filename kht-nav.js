@@ -1,8 +1,12 @@
-/* Thanh chuyển nhanh, đồng bộ Sáng/Tối & khóa mật khẩu 1 lần/thiết bị cho hệ sinh thái Kiến Học Tập (Trung · Anh · Pháp) */
+/* Thanh đầu trang chung Kiến Học Tập: Logo + Kiến Học Tập + ☁️ Đồng bộ + ☀️/🌙 Sáng-Tối + chuyển 4 trang + khóa mật khẩu 1 lần/thiết bị */
 (function () {
   var THEME_KEY = 'kht_theme';
   var LOCK_KEY = 'kht_unlock_v1';
   var PASS_HASH = '1ecd6f1a3631fabc6888fd2fc2501e5ebd72e66469a9fd974c0b2215882e18ce';
+  var SYNC_KEY = 'kht_hub_sync';
+  var DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycby9hWUcb8_nu5NGMP-eUPSuAPNsTsRSYKBT8gTN5KK42ONPUQ2XKeP5fEXTdz2gg4sH_Q/exec';
+  var SKIP_KEYS = { kht_dong_bo: 1, khe_dong_bo: 1, khe_sheet_url: 1, phap_dong_bo: 1, kh_dong_bo: 1, kht_hub_sync: 1, kht_unlock_v1: 1 };
+  var MAX_VAL = 2e6;
 
   var p = location.pathname || '/';
   var cur = p.indexOf('/kien-hoc-hanyu') === 0 ? 'zh'
@@ -12,6 +16,9 @@
 
   document.documentElement.dataset.khtApp = cur;
 
+  function getSheetUrl() {
+    return (window.KHT_SHEET_URL || window.KHE_SHEET_URL || DEFAULT_SHEET_URL || '').trim();
+  }
   function getTheme() {
     try {
       var v = localStorage.getItem(THEME_KEY) || localStorage.getItem('kht_hub_theme');
@@ -42,8 +49,9 @@
     } catch (e) {}
     var tb = document.getElementById('kht-eco-theme');
     if (tb) {
-      tb.textContent = mode === 'dark' ? '🌙 Tối' : '☀️ Sáng';
-      tb.title = 'Đổi giao diện Sáng / Tối cho cả hệ sinh thái Kiến Học Tập';
+      tb.textContent = mode === 'dark' ? '🌙' : '☀️';
+      tb.title = mode === 'dark' ? 'Đang bật chế độ Tối (bấm để sang Sáng)' : 'Đang bật chế độ Sáng (bấm để sang Tối)';
+      tb.setAttribute('aria-label', tb.title);
     }
     if (broadcast) {
       try { window.dispatchEvent(new CustomEvent('kht-theme-change', { detail: mode })); } catch (e) {}
@@ -160,18 +168,161 @@
 
   if (!isUnlocked()) document.documentElement.classList.add('kht-locked');
 
+  /* ---------- Đồng bộ đám mây dùng chung ngay trên thanh đầu trang ---------- */
+  function readJ(k, fb) { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch (e) { return fb; } }
+  function writeJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function isAppKey(k) {
+    if (!k || SKIP_KEYS[k]) return false;
+    return k.indexOf('kht_') === 0 || k.indexOf('phap-') === 0 || k.indexOf('kh-') === 0;
+  }
+  function collectLocal() {
+    var du = {}, ks = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (isAppKey(k)) ks.push(k);
+    }
+    ks.sort();
+    for (var j = 0; j < ks.length; j++) {
+      var v = localStorage.getItem(ks[j]);
+      if (v && v.length < MAX_VAL) du[ks[j]] = v;
+    }
+    return du;
+  }
+  function hashDu(du) {
+    var s = JSON.stringify(du), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return h + ':' + s.length;
+  }
+  function fmtTime(t) {
+    var d = new Date(t);
+    var p2 = function (n) { return n < 10 ? '0' + n : String(n); };
+    return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function deviceName() {
+    var u = navigator.userAgent;
+    return (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Máy khác') +
+      ' · ' + (/Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Trình duyệt');
+  }
+  function fetchRemote(cb) {
+    var u = getSheetUrl();
+    if (!u) return cb(null, 'Chưa cấu hình Google Apps Script.');
+    fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'lay=tien-do', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (o) { cb(o); }, function () { cb(null, 'Không tải được dữ liệu từ Google Drive.'); });
+  }
+  var ecoPushing = false;
+  function pushAll(cb) {
+    var u = getSheetUrl();
+    if (!u) return cb(false, 'Chưa cấu hình Google Apps Script.');
+    if (ecoPushing) return cb(false, 'Đang đồng bộ, chờ một chút…');
+    var localDu = collectLocal();
+    if (!Object.keys(localDu).length) return cb(false, 'Chưa có dữ liệu học nào trên máy này.');
+    ecoPushing = true;
+    var van = hashDu(localDu);
+    fetchRemote(function (remote, err) {
+      if (!remote && err) {
+        ecoPushing = false;
+        return cb(false, 'Không kết nối được Drive để gộp dữ liệu — chưa ghi đè.');
+      }
+      var merged = remote && remote.co && remote.du ? Object.assign({}, remote.du) : {};
+      Object.keys(localDu).forEach(function (k) { merged[k] = localDu[k]; });
+      fetch(u, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ loai: 'tien-do', luc: new Date().toISOString(), may: deviceName(), ghiChu: 'Kiến Học Tập (3 môn)', du: merged })
+      }).then(function () {
+        ecoPushing = false;
+        writeJ(SYNC_KEY, { luc: Date.now(), van: van });
+        paintSyncDot();
+        cb(true);
+      }, function () {
+        ecoPushing = false;
+        cb(false, 'Không gửi được — kiểm tra mạng rồi thử lại.');
+      });
+    });
+  }
+  function applyRemote(o) {
+    var du = (o && o.du) || {};
+    Object.keys(du).forEach(function (k) {
+      if (isAppKey(k)) {
+        try { localStorage.setItem(k, du[k]); } catch (e) {}
+      }
+    });
+    writeJ(SYNC_KEY, { luc: Date.now(), van: hashDu(collectLocal()) });
+    location.reload();
+  }
+  function exportBackup() {
+    var d = new Date();
+    var p2 = function (n) { return n < 10 ? '0' + n : String(n); };
+    var ymd = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    var blob = new Blob([JSON.stringify({ app: 'Kiến Học Tập', exportedAt: d.toISOString(), data: collectLocal() }, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'kien-hoc-tap-backup-' + ymd + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function paintSyncDot() {
+    var btn = document.getElementById('kht-eco-sync');
+    if (!btn) return;
+    var st = readJ(SYNC_KEY, {});
+    var localDu = collectLocal();
+    var dirty = Object.keys(localDu).length > 0 && st.van && st.van !== hashDu(localDu);
+    btn.classList.toggle('dirty', !!dirty);
+  }
+  function renderSyncPop(msg) {
+    var pop = document.getElementById('kht-eco-pop');
+    if (!pop) return;
+    var st = readJ(SYNC_KEY, {});
+    pop.innerHTML =
+      '<h4>☁️ Sao lưu &amp; Đồng bộ 3 môn</h4>' +
+      '<p>' + (st.luc ? 'Gần nhất: <b>' + fmtTime(st.luc) + '</b>' : 'Dùng chung Google Drive cho Trung · Anh · Pháp.') + '</p>' +
+      '<div class="kht-ep-btns">' +
+        '<button type="button" class="kht-ep-main" id="khtEpPush">☁️ Lưu tiến độ lên Drive</button>' +
+        '<button type="button" id="khtEpPull">⬇️ Tải tiến độ về máy này</button>' +
+        '<button type="button" id="khtEpExp">💾 Tải file sao lưu .json</button>' +
+      '</div>' +
+      (msg ? '<div class="kht-ep-msg">' + msg + '</div>' : '');
+
+    document.getElementById('khtEpPush').onclick = function () {
+      this.disabled = true; this.textContent = 'Đang lưu…';
+      pushAll(function (ok, err) { renderSyncPop(ok ? '✅ Đã lưu tiến độ cả 3 môn lên Drive.' : '⚠️ ' + err); });
+    };
+    document.getElementById('khtEpPull').onclick = function () {
+      var btn = this; btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
+      fetchRemote(function (o, err) {
+        if (!o) return renderSyncPop('⚠️ ' + err);
+        if (!o.co || !o.du) return renderSyncPop('Chưa có bản lưu nào trên Drive.');
+        var ks = Object.keys(o.du);
+        var tags = [
+          ks.some(function (k) { return k.indexOf('kht_') === 0; }) && 'Trung',
+          ks.some(function (k) { return k.indexOf('kh-') === 0; }) && 'Anh',
+          ks.some(function (k) { return k.indexOf('phap-') === 0; }) && 'Pháp'
+        ].filter(Boolean).join(' · ') || 'Dữ liệu học';
+        pop.insertAdjacentHTML('beforeend',
+          '<div class="kht-ep-cfm"><p>Bản lưu lúc <b>' + fmtTime(o.luc) + '</b> (' + (o.may || 'máy khác') + ')<br>Gồm: <b>' + tags + '</b>.</p>' +
+          '<button type="button" class="kht-ep-main" id="khtEpYes">Đồng ý tải về</button></div>');
+        btn.remove();
+        document.getElementById('khtEpYes').onclick = function () { applyRemote(o); };
+      });
+    };
+    document.getElementById('khtEpExp').onclick = exportBackup;
+  }
+
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY || e.key === 'kht_hub_theme') applyTheme(getTheme(), true);
     if (e.key === LOCK_KEY && isUnlocked()) removeLock();
+    paintSyncDot();
   });
 
   if (document.getElementById('kht-eco-bar')) return;
 
   var items = [
-    { id: 'hub', label: 'Kiến Học Tập', short: 'Tổng quan', icon: '🐜', href: '/kien-hoc-tap/' },
-    { id: 'zh', label: 'Tiếng Trung', short: 'Trung', icon: '🇨🇳', href: '/kien-hoc-hanyu/' },
-    { id: 'en', label: 'Tiếng Anh', short: 'Anh', icon: '🇬🇧', href: '/kien-hoc-english/' },
-    { id: 'fr', label: 'Tiếng Pháp', short: 'Pháp', icon: '🇫🇷', href: '/kien-hoc-french/' }
+    { id: 'hub', label: 'Tổng quan', icon: '🏠', href: '/kien-hoc-tap/' },
+    { id: 'zh', label: 'Trung', icon: '🇨🇳', href: '/kien-hoc-hanyu/' },
+    { id: 'en', label: 'Anh', icon: '🇬🇧', href: '/kien-hoc-english/' },
+    { id: 'fr', label: 'Pháp', icon: '🇫🇷', href: '/kien-hoc-french/' }
   ];
 
   var accentMap = { hub: '#0ea5a4', zh: '#0ea5a4', en: '#e0643b', fr: '#1b6ca8' };
@@ -200,32 +351,68 @@
     ':root[data-theme=dark] #kht-lock .kht-lock-err{color:#f08057}' +
     '#kht-lock .kht-lock-go{width:100%;min-height:48px;border:0;border-radius:14px;background:#0d7c86;color:#fff;font:700 16px/1 inherit;cursor:pointer;box-shadow:0 4px 0 #095962}' +
     '#kht-lock .kht-lock-go:active{transform:translateY(2px);box-shadow:0 2px 0 #095962}' +
-    '#kht-eco-bar{background:#0b3b49;color:#e6f4f7;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.12);position:relative;z-index:100}' +
-    '#kht-eco-bar .kht-eco-in{max-width:1120px;margin:0 auto;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-x:auto;scrollbar-width:none}' +
-    '#kht-eco-bar .kht-eco-in::-webkit-scrollbar{display:none}' +
-    '#kht-eco-bar .kht-eco-links{display:flex;align-items:center;gap:6px;flex-shrink:0}' +
-    '#kht-eco-bar a{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;color:#cfe8ee;text-decoration:none;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}' +
-    '#kht-eco-bar a:hover{background:rgba(255,255,255,.12);color:#fff}' +
-    '#kht-eco-bar a.active{background:' + activeBg + ';color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22)}' +
-    '#kht-eco-bar .kht-eco-short{display:none}' +
-    '#kht-eco-bar .kht-eco-theme{margin-left:auto;flex-shrink:0;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#e6f4f7;border-radius:999px;padding:4px 10px;font:600 12px/1.2 inherit;cursor:pointer;white-space:nowrap}' +
-    '#kht-eco-bar .kht-eco-theme:hover{background:rgba(255,255,255,.2)}' +
-    '@media(max-width:640px){#kht-eco-bar .kht-eco-full{display:none}#kht-eco-bar .kht-eco-short{display:inline}#kht-eco-bar a{padding:5px 9px;font-size:12.5px}#kht-eco-bar .kht-eco-theme{padding:4px 8px;font-size:11.5px}}';
+
+    /* Unified Top Header Bar */
+    '#kht-eco-bar{background:#0b3b49;color:#e6f4f7;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;border-bottom:1px solid rgba(255,255,255,.12);position:sticky;top:0;z-index:120}' +
+    '#kht-eco-bar .kht-eco-in{max-width:1120px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:nowrap}' +
+    '#kht-eco-bar .kht-eco-brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;font-size:15px;letter-spacing:-.01em;white-space:nowrap;flex-shrink:0}' +
+    '#kht-eco-bar .kht-eco-brand img{width:28px;height:28px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,.25);flex-shrink:0}' +
+    '#kht-eco-bar .kht-eco-links{display:flex;align-items:center;gap:6px;margin:0 auto}' +
+    '#kht-eco-bar .kht-eco-links a{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 12px;border-radius:999px;color:#cfe8ee;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}' +
+    '#kht-eco-bar .kht-eco-links a:hover{background:rgba(255,255,255,.12);color:#fff}' +
+    '#kht-eco-bar .kht-eco-links a.active{background:' + activeBg + ';color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22)}' +
+    '#kht-eco-bar .kht-eco-acts{display:flex;align-items:center;gap:6px;flex-shrink:0;position:relative}' +
+    '#kht-eco-bar .kht-eco-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;font:600 14px/1 inherit;cursor:pointer}' +
+    '#kht-eco-bar .kht-eco-btn:hover{background:rgba(255,255,255,.2)}' +
+    '#kht-eco-bar .kht-eco-btn.dirty::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#f08057;border:1.5px solid #0b3b49}' +
+
+    /* Sync popover */
+    '#kht-eco-pop{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 24px));background:#fff;color:#0f2a33;border:1px solid #d5e6ea;border-radius:16px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);z-index:200;text-align:left}' +
+    ':root[data-theme=dark] #kht-eco-pop{background:#0f2a33;color:#eaf6f8;border-color:#1e4653}' +
+    '#kht-eco-pop.open{display:block}' +
+    '#kht-eco-pop h4{margin:0 0 6px;font-size:14px;font-weight:800}' +
+    '#kht-eco-pop p{margin:0 0 10px;font-size:12.5px;color:#52707a;line-height:1.45}' +
+    ':root[data-theme=dark] #kht-eco-pop p{color:#93b5bf}' +
+    '#kht-eco-pop .kht-ep-btns{display:flex;flex-direction:column;gap:7px}' +
+    '#kht-eco-pop button{width:100%;padding:9px 12px;border-radius:11px;border:1px solid #d5e6ea;background:#eaf4f6;color:inherit;font:700 13px/1.2 inherit;cursor:pointer}' +
+    ':root[data-theme=dark] #kht-eco-pop button{background:#153641;border-color:#1e4653}' +
+    '#kht-eco-pop button.kht-ep-main{background:#0d7c86;border-color:#0d7c86;color:#fff}' +
+    '#kht-eco-pop .kht-ep-msg{margin-top:9px;font-size:12.5px;font-weight:600;color:#0d7c86}' +
+    ':root[data-theme=dark] #kht-eco-pop .kht-ep-msg{color:#5eead4}' +
+    '#kht-eco-pop .kht-ep-cfm{margin-top:10px;padding-top:10px;border-top:1px solid #d5e6ea}' +
+    ':root[data-theme=dark] #kht-eco-pop .kht-ep-cfm{border-color:#1e4653}' +
+
+    /* Mobile: Row 1 = Logo + Kiến Học Tập + ☁️ + ☀️/🌙; Row 2 = 4 tabs fitting 100% width */
+    '@media(max-width:760px){' +
+      '#kht-eco-bar .kht-eco-in{flex-wrap:wrap;padding:7px 10px 8px;gap:7px 8px}' +
+      '#kht-eco-bar .kht-eco-brand{order:1;margin-right:auto;font-size:14.5px}' +
+      '#kht-eco-bar .kht-eco-acts{order:2}' +
+      '#kht-eco-bar .kht-eco-links{order:3;width:100%;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}' +
+      '#kht-eco-bar .kht-eco-links a{padding:6px 4px;font-size:12px;gap:3px}' +
+    '}';
   document.head.appendChild(style);
 
   var bar = document.createElement('nav');
   bar.id = 'kht-eco-bar';
   bar.setAttribute('aria-label', 'Hệ sinh thái Kiến Học Tập');
   bar.innerHTML =
-    '<div class="kht-eco-in"><div class="kht-eco-links">' +
-    items.map(function (it) {
-      return '<a href="' + it.href + '"' + (it.id === cur ? ' class="active" aria-current="page"' : '') + '>' +
-        '<span aria-hidden="true">' + it.icon + '</span>' +
-        '<span class="kht-eco-full">' + it.label + '</span>' +
-        '<span class="kht-eco-short">' + it.short + '</span></a>';
-    }).join('') +
-    '</div>' +
-    '<button type="button" class="kht-eco-theme" id="kht-eco-theme"></button>' +
+    '<div class="kht-eco-in">' +
+      '<a class="kht-eco-brand" href="/kien-hoc-tap/">' +
+        '<img src="/kien-hoc-tap/logo-kien.png" alt="Kiến Học Tập" width="28" height="28">' +
+        '<span>Kiến Học Tập</span>' +
+      '</a>' +
+      '<div class="kht-eco-links">' +
+        items.map(function (it) {
+          return '<a href="' + it.href + '"' + (it.id === cur ? ' class="active" aria-current="page"' : '') + '>' +
+            '<span aria-hidden="true">' + it.icon + '</span>' +
+            '<span>' + it.label + '</span></a>';
+        }).join('') +
+      '</div>' +
+      '<div class="kht-eco-acts" id="kht-eco-acts">' +
+        '<button type="button" class="kht-eco-btn" id="kht-eco-sync" title="Sao lưu & Đồng bộ 3 môn" aria-label="Sao lưu và Đồng bộ">☁️</button>' +
+        '<button type="button" class="kht-eco-btn" id="kht-eco-theme"></button>' +
+        '<div id="kht-eco-pop"></div>' +
+      '</div>' +
     '</div>';
 
   function mount() {
@@ -238,6 +425,20 @@
         tb.onclick = function () { window.KHT_THEME.toggle(); };
         applyTheme(getTheme(), false);
       }
+      var sb = document.getElementById('kht-eco-sync');
+      var pop = document.getElementById('kht-eco-pop');
+      var acts = document.getElementById('kht-eco-acts');
+      if (sb && pop) {
+        sb.onclick = function (e) {
+          e.stopPropagation();
+          pop.classList.toggle('open');
+          if (pop.classList.contains('open')) renderSyncPop();
+        };
+        document.addEventListener('click', function (e) {
+          if (acts && !acts.contains(e.target)) pop.classList.remove('open');
+        });
+      }
+      paintSyncDot();
     }
   }
   if (document.body) mount();
