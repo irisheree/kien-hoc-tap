@@ -69,14 +69,187 @@ html[data-kht-app="en"] .app-head .w {
 html[data-kht-app="en"] nav .w {
   justify-content: center;
 }
-@media (max-width: 760px) {
+/* Icon nhỏ trên tab Tiếng Pháp (ẩn trên desktop, hiện trên mobile & iPad) */
+html[data-kht-app="fr"] nav.tabs a .ni {
+  display: none;
+  font-style: normal;
+}
+
+/* Thanh điều hướng đáy (bottom nav) đồng nhất cho Điện thoại & iPad (≤ 1024px) ở cả Anh · Trung · Pháp */
+@media (max-width: 1024px) {
+  /* 1. Tiếng Anh: mở rộng bottom nav sang cả iPad & bỏ dải trắng thừa trên đầu */
+  html[data-kht-app="en"] body {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
   html[data-kht-app="en"] .app-head {
     display: block;
-    border-bottom: 0;
+    height: 0;
+    min-height: 0;
+    border: 0;
     padding: 0;
+    overflow: visible;
+    background: transparent;
   }
   html[data-kht-app="en"] .app-head .w {
+    min-height: 0;
     padding: 0;
+  }
+  html[data-kht-app="en"] .app-head nav {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    display: flex;
+    justify-content: center;
+    background: var(--card);
+    border-top: 1.5px solid var(--rule);
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    gap: 2px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  html[data-kht-app="en"] .app-head nav button[data-go] {
+    flex: 1 1 0;
+    max-width: 160px;
+    min-height: 56px;
+    border-bottom: 0;
+    border-top: 3px solid transparent;
+    padding: 5px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11.5px;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  html[data-kht-app="en"] .app-head nav button[data-go] .ni {
+    display: block;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1;
+  }
+  html[data-kht-app="en"] .app-head nav button[aria-current="page"] {
+    border-top-color: var(--kht-accent);
+    color: var(--ink);
+  }
+
+  /* 2. Tiếng Trung: chuyển .dau / .tab-chinh xuống bottom nav */
+  html[data-kht-app="zh"] body {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-kht-app="zh"] header.dau {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    background: var(--card);
+    border-top: 1.5px solid var(--line);
+    border-bottom: 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html[data-kht-app="zh"] header.dau .tab-chinh {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  html[data-kht-app="zh"] header.dau .tab-chinh a {
+    flex: 1 1 0;
+    min-height: 56px;
+    padding: 5px 4px 6px;
+    border-radius: 0;
+    border-top: 3px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 19px;
+    line-height: 1;
+    color: var(--muted);
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-kht-app="zh"] header.dau .tab-chinh a span {
+    font-size: 11.5px;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  html[data-kht-app="zh"] header.dau .tab-chinh a.on {
+    border-top-color: var(--kht-accent);
+    color: var(--kht-ink);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* 3. Tiếng Pháp: chuyển nav.tabs xuống bottom nav */
+  html[data-kht-app="fr"] body {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-kht-app="fr"] nav.tabs {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    margin: 0;
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    background: var(--card);
+    border: 0;
+    border-top: 1.5px solid var(--rule);
+    border-radius: 0;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  html[data-kht-app="fr"] body.focus nav.tabs {
+    display: none !important;
+  }
+  html[data-kht-app="fr"] nav.tabs a {
+    flex: 1 1 0;
+    max-width: 160px;
+    min-height: 56px;
+    padding: 5px 4px 6px;
+    border: 0;
+    border-radius: 0;
+    border-top: 3px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11.5px;
+    line-height: 1.15;
+    font-weight: 700;
+    color: var(--soft);
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-kht-app="fr"] nav.tabs a .ni {
+    display: block;
+    font-size: 20px;
+    line-height: 1;
+  }
+  html[data-kht-app="fr"] nav.tabs a[aria-current] {
+    border-top-color: var(--kht-accent);
+    color: var(--ink);
+    background: transparent;
+    box-shadow: none;
   }
 }
 
