@@ -262,6 +262,10 @@
   function parseFrench() {
     var p = readJ('phap-tien-do', null);
     var snap = readJ('phap-hub', null);
+    var editoDone = readJ('phap-edito-a1', null);
+    var srs = readJ('phap-srs', null);
+    var curLvl = '';
+    try { curLvl = localStorage.getItem('phap-edito-lvl') || 'A1'; } catch (e) { curLvl = 'A1'; }
     var byDay = {};
     var doneSteps = 0;
     var doneRoadmapDays = 0;
@@ -291,6 +295,23 @@
         }
       });
     }
+    if (editoDone && typeof editoDone === 'object') {
+      Object.keys(editoDone).forEach(function (k) {
+        var v = editoDone[k];
+        if (typeof v === 'number' && v > 1e11) {
+          addEntry(byDay, msToYMD(v), 'ÉDITO · ' + k);
+        }
+      });
+    }
+    if (srs && typeof srs === 'object') {
+      Object.keys(srs).forEach(function (k) {
+        var o = srs[k];
+        var ts = o && (o.last || o.ts || o.at);
+        if (typeof ts === 'number' && ts > 1e11) {
+          addEntry(byDay, msToYMD(ts), 'Ôn từ SRS Tiếng Pháp');
+        }
+      });
+    }
 
     var totalDays = (snap && snap.totalDays > 0) ? snap.totalDays : 132;
     var doneDays = (snap && snap.totalDays > 0) ? snap.doneDays : doneRoadmapDays;
@@ -298,14 +319,19 @@
       ? snap.pct
       : Math.min(100, Math.round((doneDays / totalDays) * 100));
     var todayRec = byDay[TODAY] || null;
-    var hasData = !!(p && (Object.keys(p.st || {}).length || Object.keys(p.days || {}).length));
+    var editoCount = editoDone && typeof editoDone === 'object' ? Object.keys(editoDone).filter(function (k) { return !!editoDone[k]; }).length : 0;
+    var hasData = !!(
+      (p && (Object.keys(p.st || {}).length || Object.keys(p.days || {}).length)) ||
+      editoCount > 0 ||
+      (srs && Object.keys(srs).length > 0)
+    );
 
     return {
       id: 'fr',
       name: 'Tiếng Pháp',
-      sub: 'Lộ trình A1 · 22 tuần',
+      sub: 'ÉDITO ' + curLvl + ' (A1–B2)',
       flag: '🇫🇷',
-      href: '/kien-hoc-french/#hom-nay',
+      href: '/kien-hoc-french/#lo-trinh',
       homeHref: '/kien-hoc-french/',
       byDay: byDay,
       doneToday: !!todayRec,
@@ -313,7 +339,7 @@
       todayText: todayRec
         ? ('Đã hoàn thành ' + todayRec.count + ' hoạt động hôm nay')
         : (hasData ? 'Chưa đánh dấu mục nào hôm nay' : 'Chưa có dữ liệu học trên máy này'),
-      progText: doneDays + ' / ' + totalDays + ' ngày A1 · ' + doneSteps + ' mục đã làm',
+      progText: doneDays + ' / ' + totalDays + ' ngày lộ trình' + (editoCount ? ' · ' + editoCount + ' bài ÉDITO' : ' · ' + doneSteps + ' mục đã làm'),
       pct: pct,
       streak: (snap && typeof snap.streak === 'number') ? snap.streak : calcStreak(byDay),
       lastDate: lastActive(byDay),

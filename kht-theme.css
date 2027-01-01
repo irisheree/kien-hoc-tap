@@ -1,0 +1,176 @@
+/* Kiến Học Tập — Hệ thống giao diện Đại dương Sáng / Tối dùng chung cho Tổng quan · Trung · Anh · Pháp */
+
+:root {
+  --kht-bg: #f3f8f9;
+  --kht-surface: #ffffff;
+  --kht-surface-2: #eaf4f6;
+  --kht-ink: #0f2a33;
+  --kht-muted: #52707a;
+  --kht-border: #d5e6ea;
+  --kht-accent: #0d7c86;
+  --kht-accent-soft: #e0f4f5;
+  --kht-ok: #15803d;
+  --kht-ok-soft: #dcfce7;
+}
+
+:root[data-kht-app="en"] {
+  --kht-accent: #e0643b;
+  --kht-accent-soft: #fdece6;
+}
+
+:root[data-kht-app="fr"] {
+  --kht-accent: #1b6ca8;
+  --kht-accent-soft: #e4f1fb;
+}
+
+:root[data-theme="dark"] {
+  --kht-bg: #081c22;
+  --kht-surface: #0f2a33;
+  --kht-surface-2: #153641;
+  --kht-ink: #eaf6f8;
+  --kht-muted: #93b5bf;
+  --kht-border: #1e4653;
+  --kht-accent: #14b8a6;
+  --kht-accent-soft: rgba(20, 184, 166, 0.16);
+  --kht-ok: #4ade80;
+  --kht-ok-soft: rgba(74, 222, 128, 0.15);
+}
+
+:root[data-theme="dark"][data-kht-app="en"] {
+  --kht-accent: #f08057;
+  --kht-accent-soft: rgba(240, 128, 87, 0.16);
+}
+
+:root[data-theme="dark"][data-kht-app="fr"] {
+  --kht-accent: #56a8e8;
+  --kht-accent-soft: rgba(86, 168, 232, 0.16);
+}
+
+/* Ẩn nút #themeBtn trùng lặp trên header của Hub & Pháp (đã gom về thanh #kht-eco-bar trên cùng) */
+#themeBtn {
+  display: none !important;
+}
+
+/* ---------- 1. Tiếng Anh (kien-hoc-english) → chung nền Đại dương Sáng / Tối ---------- */
+:root[data-kht-app="en"] {
+  --bg: #f3f8f9;
+  --card: #ffffff;
+  --panel: #eaf4f6;
+  --ink: #0f2a33;
+  --soft: #52707a;
+  --rule: #d5e6ea;
+  --n: #0d7c86;
+  --npale: #e0f4f5;
+  --t: #e0643b;
+  --tpale: #fdece6;
+  --ok: #15803d;
+}
+
+:root[data-kht-app="en"][data-theme="dark"] {
+  --bg: #081c22;
+  --card: #0f2a33;
+  --panel: #153641;
+  --ink: #eaf6f8;
+  --soft: #93b5bf;
+  --rule: #1e4653;
+  --n: #2dd4bf;
+  --npale: rgba(20, 184, 166, 0.16);
+  --t: #f08057;
+  --tpale: rgba(240, 128, 87, 0.18);
+  --ok: #4ade80;
+}
+
+html[data-kht-app="en"] body,
+html[data-kht-app="en"] h1,
+html[data-kht-app="en"] h2,
+html[data-kht-app="en"] h3,
+html[data-kht-app="en"] .big,
+html[data-kht-app="en"] nav button {
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- 2. Tiếng Pháp (kien-hoc-french) → chung nền Đại dương Sáng / Tối ---------- */
+:root[data-kht-app="fr"] {
+  --bg: #f3f8f9;
+  --g1: #e4f1fb;
+  --g2: #eaf4f6;
+  --card: #ffffff;
+  --panel: #eaf4f6;
+  --ink: #0f2a33;
+  --soft: #52707a;
+  --rule: #d5e6ea;
+  --lav: #1b6ca8;
+  --pale: #e4f1fb;
+  --fill: #1b6ca8;
+  --red: #e0643b;
+  --ok: #15803d;
+  --okp: #dcfce7;
+  --act: #1b6ca8;
+  --act2: #145382;
+  --sh: rgba(11, 59, 73, 0.08);
+}
+
+:root[data-kht-app="fr"][data-theme="dark"] {
+  --bg: #081c22;
+  --g1: #0d2733;
+  --g2: #0f2a33;
+  --card: #0f2a33;
+  --panel: #153641;
+  --ink: #eaf6f8;
+  --soft: #93b5bf;
+  --rule: #1e4653;
+  --lav: #56a8e8;
+  --pale: rgba(86, 168, 232, 0.16);
+  --fill: #3b8fd1;
+  --red: #f08057;
+  --ok: #4ade80;
+  --okp: rgba(74, 222, 128, 0.15);
+  --act: #2b82c9;
+  --act2: #3b93db;
+  --sh: rgba(0, 0, 0, 0.35);
+}
+
+html[data-kht-app="fr"] body,
+html[data-kht-app="fr"] h1,
+html[data-kht-app="fr"] h2,
+html[data-kht-app="fr"] h3,
+html[data-kht-app="fr"] .brand b {
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- 3. Tiếng Trung (kien-hoc-hanyu) → thêm chế độ Tối Đại dương đêm ---------- */
+:root[data-kht-app="zh"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #081c22;
+  --bg2: #0d2730;
+  --card: #0f2a33;
+  --ink: #eaf6f8;
+  --muted: #93b5bf;
+  --p: #14b8a6;
+  --p2: #2dd4bf;
+  --p3: #1e4653;
+  --pd: #5eead4;
+  --line: #1e4653;
+  --tint: #13313b;
+  --tint2: #183d49;
+  --shrgb: 0, 0, 0;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --ok-nen: rgba(74, 222, 128, 0.14);
+  --ok-vien: rgba(74, 222, 128, 0.32);
+  --dau-nen: rgba(15, 42, 51, 0.88);
+  --trang-nen: radial-gradient(1100px 480px at 85% -10%, rgba(20, 184, 166, 0.14), transparent 60%), linear-gradient(180deg, #071920 0%, #0b242d 100%);
+}
+
+html[data-kht-app="zh"][data-theme="dark"] input,
+html[data-kht-app="zh"][data-theme="dark"] select,
+html[data-kht-app="zh"][data-theme="dark"] textarea {
+  background: #13313b;
+  color: #eaf6f8;
+  border-color: #1e4653;
+}
+
+html[data-kht-app="zh"][data-theme="dark"] .db-hop {
+  background: #0f2a33;
+  color: #eaf6f8;
+  border-color: #1e4653;
+}
