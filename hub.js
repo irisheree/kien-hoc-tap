@@ -331,7 +331,7 @@
       name: 'Tiếng Pháp',
       sub: 'ÉDITO ' + curLvl + ' (A1–B2)',
       flag: '🇫🇷',
-      href: '/kien-hoc-french/#lo-trinh',
+      href: '/kien-hoc-french/#giao-trinh',
       homeHref: '/kien-hoc-french/',
       byDay: byDay,
       doneToday: !!todayRec,
